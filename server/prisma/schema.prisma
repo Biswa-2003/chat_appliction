@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────────
+//  USERS
+// ───────────────────────────────
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  avatarUrl String?  @map("avatar_url")
+  isOnline  Boolean  @default(false) @map("is_online")
+  lastSeen  DateTime @default(now()) @map("last_seen")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  conversations ConversationMember[]
+  sentMessages  Message[]
+  messageStatus MessageStatus[]
+
+  @@map("users")
+}
+
+// ───────────────────────────────
+//  CONVERSATIONS
+// ───────────────────────────────
+model Conversation {
+  id        String   @id @default(uuid())
+  name      String?
+  isGroup   Boolean  @default(false) @map("is_group")
+  createdBy String   @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  members  ConversationMember[]
+  messages Message[]
+
+  @@map("conversations")
+}
+
+// ───────────────────────────────
+//  CONVERSATION MEMBERS
+// ───────────────────────────────
+model ConversationMember {
+  id             String   @id @default(uuid())
+  conversationId String   @map("conversation_id")
+  userId         String   @map("user_id")
+  isAdmin        Boolean  @default(false) @map("is_admin")
+  joinedAt       DateTime @default(now()) @map("joined_at")
+
+  // Relations
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@map("conversation_members")
+}
+
+// ───────────────────────────────
+//  MESSAGES
+// ───────────────────────────────
+model Message {
+  id             String      @id @default(uuid())
+  conversationId String      @map("conversation_id")
+  senderId       String      @map("sender_id")
+  content        String
+  messageType    MessageType @default(TEXT) @map("message_type")
+  isDeleted      Boolean     @default(false) @map("is_deleted")
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  // Relations
+  conversation Conversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User           @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  status       MessageStatus[]
+
+  @@map("messages")
+}
+
+// ───────────────────────────────
+//  MESSAGE STATUS
+// ───────────────────────────────
+model MessageStatus {
+  id        String        @id @default(uuid())
+  messageId String        @map("message_id")
+  userId    String        @map("user_id")
+  status    DeliveryStatus @default(SENT)
+  updatedAt DateTime      @default(now()) @map("updated_at")
+
+  // Relations
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@map("message_status")
+}
+
+// ───────────────────────────────
+//  ENUMS
+// ───────────────────────────────
+enum MessageType {
+  TEXT
+  IMAGE
+  FILE
+  AUDIO
+}
+
+enum DeliveryStatus {
+  SENT
+  DELIVERED
+  READ
+}

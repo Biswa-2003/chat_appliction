@@ -1,0 +1,2 @@
+.next/types/validator.ts(84,39): error TS2306: File 'C:/Chatapp/chat-app/client/app/(chat)/layout.tsx' is not a module.
+components/chat/MessageInput.tsx(8,27): error TS2554: Expected 1 arguments, but got 0.

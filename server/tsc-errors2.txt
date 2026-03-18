@@ -1,0 +1,1 @@
+src/config/kafka.ts(10,9): error TS2353: Object literal may only specify known properties, and 'attempts' does not exist in type 'RetryOptions'.
